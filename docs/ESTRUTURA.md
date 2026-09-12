@@ -28,7 +28,7 @@ src/
 docs/
   INTEGRACAO.md                  # Guia de integracao e deploy
   ESTRUTURA.md                   # Este mapa
-  assets/                        # Materiais de apoio nao executaveis
+  assets/banner.svg              # Banner do README
 ```
 
 ## Regra de organizacao

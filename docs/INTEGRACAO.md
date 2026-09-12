@@ -1,172 +1,178 @@
-# Bling Estoque API — Planejamento e Guia de Integração
+# Guia de integração
+
+Como colocar esta API no ar e ligá-la a um chatbot.
+
+> Os nomes de produto, IDs e preços deste guia são **fictícios**, escolhidos
+> para ilustrar o formato das respostas. O catálogo real pertence ao cliente
+> da integração e não está neste repositório.
 
 ## Arquitetura
 
 ```
-Usuario (WhatsApp/Instagram)
+Cliente (WhatsApp / Instagram)
          |
          v
-    [BotConversa]
+    [Plataforma de chatbot]
     Fluxo com GPT Action
          |
-         | (1) GPT identifica o produto
-         | (2) BotConversa faz HTTP Action
+         | (1) o GPT identifica o produto na conversa
+         | (2) chama a HTTP Action
          v
-[bling-estoque-api]         <- voce implanta esta API
-Node.js + Express
-Middleware inteligente
+    [esta API]
+    Node.js + Express
          |
          | (3) GET /produtos?nome=...
          | (4) GET /estoques/saldos?idsProdutos[]=...
          v
-[Bling API v3]             <- fonte de verdade
-https://api.bling.com.br/Api/v3
+    [Bling API v3]            <- fonte de verdade
+    https://api.bling.com.br/Api/v3
 ```
 
 ---
 
-## 1. Deploy da API (Railway — recomendado)
+## 1. Deploy
 
-### Passos
+O `Procfile` já declara o processo web, então Railway e Render funcionam sem
+configuração extra.
 
-1. Crie conta no seu host de preferencia
-2. New Project > Deploy from GitHub repo
-3. Suba o projeto `bling-estoque-api` no GitHub
-4. Railway detecta o Procfile e faz build automatico
-5. Em Settings > Variables, adicione todas as variaveis abaixo:
+1. Suba este repositório para o seu GitHub.
+2. Crie o projeto no host a partir do repositório.
+3. Configure as variáveis de ambiente:
 
 ```
 BLING_CLIENT_ID          = <Client ID do seu app Bling>
 BLING_CLIENT_SECRET      = <Client Secret do seu app Bling>
-BLING_ACCESS_TOKEN       = <access_token atual, opcional em ambiente local>
+BLING_ACCESS_TOKEN       = <opcional; vazio faz a API renovar pelo refresh>
 BLING_REFRESH_TOKEN      = <refresh_token atual>
-API_SECRET_KEY           = <chave forte que voce inventa, ex: xK9mP2qR7nL4vZ8w>
+API_SECRET_KEY           = <chave forte que você gera>
 ```
 
-6. Apos deploy, Railway fornece uma URL publica:
-   `https://seu-dominio`
+4. Faça o deploy. O host expõe uma URL pública.
+5. Teste: `GET https://seu-dominio/health` deve responder `{"ok":true,...}`.
 
-7. Teste: `GET https://seu-dominio/health`
-   Resposta esperada: `{"ok":true,...}`
-
-### Renovacao de tokens
-
-O access_token do Bling expira em 1 hora. A API renova automaticamente
-usando o refresh_token. Em ambiente local, os tokens renovados sao salvos
-em `.tokens.json`, que ja esta no `.gitignore`.
-
-Se o Bling retornar `invalid_grant`, o refresh_token expirou ou foi
-revogado. Gere uma nova autorizacao:
+Gere a `API_SECRET_KEY` com algo imprevisível, não com uma palavra escolhida
+a dedo:
 
 ```bash
-npm run oauth:url
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Abra a URL gerada, autorize o app e copie o parametro `code` do
-redirecionamento. Depois troque o code por tokens:
+### Renovação de tokens
+
+O `access_token` do Bling expira em 1 hora. A API renova sozinha usando o
+`refresh_token`, e salva os tokens novos em `.tokens.json` (que já está no
+`.gitignore`).
+
+Se o Bling responder `invalid_grant`, o `refresh_token` expirou ou foi
+revogado. Refaça a autorização:
 
 ```bash
-npm run oauth:exchange -- SEU_CODE
+npm run oauth:url                     # abra a URL e autorize o app
+npm run oauth:exchange -- SEU_CODE    # troque o code por tokens
 ```
 
-Em Railway/Render, lembre que o arquivo `.tokens.json` pode nao persistir
-entre reinicios. Atualize as variaveis do ambiente com o refresh_token novo
-quando fizer uma nova autorizacao.
+Em host com disco efêmero, o `.tokens.json` pode não sobreviver ao restart.
+Depois de reautorizar, atualize o `BLING_REFRESH_TOKEN` nas variáveis do
+ambiente.
 
 ---
 
-## 2. Endpoints da API
+## 2. Endpoints
 
-### GET /estoque?q={descricao}
+### `GET /estoque?q={descrição}`
 
-Consulta principal. Chamada pelo BotConversa via HTTP Action.
+A consulta principal, chamada pelo chatbot.
 
-| Parametro | Tipo   | Obrigatorio | Descricao                              |
-|-----------|--------|-------------|----------------------------------------|
-| q         | string | Sim         | Nome/descricao do produto em linguagem natural |
+| Parâmetro | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `q` | string | sim | Nome do produto em linguagem natural, com cor e tamanho quando houver |
 
-**Header obrigatorio:**
+Header obrigatório:
+
 ```
 X-API-Key: <sua API_SECRET_KEY>
 ```
 
-**Exemplos de query:**
+Exemplos de query:
+
 - `?q=conjunto exemplo preto P`
 - `?q=kimono azul marinho M`
 - `?q=macacao modelo terracota G`
 
-**Resposta — produto encontrado:**
+**Produto encontrado, com saldo:**
+
 ```json
 {
-  "encontrado": true,
-  "id": "900000001",
-  "nome": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
-  "preco": 160.0,
-  "estoque": 5,
-  "disponivel": true,
-  "mensagem": "Sim, temos 5 unidade(s) disponivel(is)."
+  "found": true,
+  "id": 900000001,
+  "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
+  "price": 160.0,
+  "stock": 5,
+  "available": true,
+  "message": "Sim, temos 5 unidade(s) disponivel(is)."
 }
 ```
 
-**Resposta — sem estoque:**
+**Sem estoque:**
+
 ```json
 {
-  "encontrado": true,
-  "id": "900000001",
-  "nome": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
-  "preco": 160.0,
-  "estoque": 0,
-  "disponivel": false,
-  "mensagem": "Este produto nao esta disponivel no momento (estoque zerado)."
+  "found": true,
+  "id": 900000001,
+  "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
+  "price": 160.0,
+  "stock": 0,
+  "available": false,
+  "message": "Este produto nao esta disponivel no momento (estoque zerado)."
 }
 ```
 
-**Resposta — ambiguo (faltou cor/tamanho):**
+**Ambíguo — faltou cor ou tamanho:**
+
 ```json
 {
-  "encontrado": false,
-  "ambiguo": true,
-  "mensagem": "Encontrei algumas opcoes para este produto. Qual delas voce quer verificar?",
-  "opcoes": [
-    { "id": "...", "nome": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P" },
-    { "id": "...", "nome": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:M" }
+  "found": false,
+  "ambiguous": true,
+  "message": "Encontrei algumas opcoes para este produto. Qual delas voce quer verificar?",
+  "options": [
+    { "id": 900000001, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P" },
+    { "id": 900000002, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:M" }
   ]
 }
 ```
 
-**Resposta — nao encontrado:**
+**Não encontrado:**
+
 ```json
 {
-  "encontrado": false,
-  "mensagem": "Produto nao encontrado para \"xyz\". Verifique o nome do produto."
+  "found": false,
+  "message": "Produto nao encontrado para \"xyz\". Verifique nome, cor e tamanho."
 }
 ```
 
----
+### `GET /estoque/variantes?nome={nome_base}`
 
-### GET /estoque/variantes?nome={nome_base}
-
-Lista todas as variantes de um produto com estoque de cada uma.
-Util para o GPT montar uma tabela de disponibilidade.
+Lista as variantes de uma família de produtos com o saldo de cada uma. Útil
+para o bot montar uma tabela de disponibilidade de uma vez.
 
 ---
 
-## 3. Configuracao no BotConversa
+## 3. Configuração no chatbot
 
-### Passo 1 — Configurar o GPT (Action / Function Calling)
+### Passo 1 — a Action do GPT
 
-No seu GPT no BotConversa, adicione uma Action (funcao) com este schema:
+Registre uma função com este schema:
 
 ```json
 {
   "name": "consultar_estoque",
-  "description": "Consulta o estoque em tempo real de um produto especifico. Use quando o usuario perguntar sobre disponibilidade, quantidade ou se uma peca esta disponivel. Sempre inclua cor e tamanho na query quando o usuario informar.",
+  "description": "Consulta o estoque em tempo real de um produto. Use quando o cliente perguntar sobre disponibilidade, quantidade ou se uma peça está disponível. Sempre inclua cor e tamanho quando o cliente informar.",
   "parameters": {
     "type": "object",
     "properties": {
       "q": {
         "type": "string",
-        "description": "Nome completo do produto incluindo cor e tamanho quando mencionados. Exemplos: 'conjunto exemplo preto P', 'kimono azul marinho M', 'macacao modelo terracota G'"
+        "description": "Nome completo do produto, incluindo cor e tamanho quando mencionados."
       }
     },
     "required": ["q"]
@@ -174,145 +180,153 @@ No seu GPT no BotConversa, adicione uma Action (funcao) com este schema:
 }
 ```
 
-**URL da Action:**
+URL da Action:
+
 ```
 GET https://seu-dominio/estoque?q={q}
 ```
 
-**Header da Action:**
+Header da Action:
+
 ```
 X-API-Key: <sua API_SECRET_KEY>
 ```
 
-### Passo 2 — Fluxo no BotConversa
+### Passo 2 — o fluxo
 
 ```
-[Bloco de entrada do usuario]
-         |
-         v
-[Bloco GPT com a Action configurada]
-  - O GPT recebe a mensagem do usuario
-  - Identifica que e uma consulta de estoque
-  - Chama automaticamente a Action consultar_estoque
-  - Recebe o JSON de resposta
-  - Formula a resposta em linguagem natural
-         |
-         v
-[Bloco de resposta]
-  Usa a variavel com a resposta do GPT
+[entrada do cliente]
+        |
+        v
+[bloco GPT com a Action]
+  - identifica que é uma consulta de estoque
+  - chama consultar_estoque
+  - recebe o JSON
+  - formula a resposta em linguagem natural
+        |
+        v
+[bloco de resposta]
 ```
 
-### Passo 3 — Prompt do sistema para o GPT
-
-Adicione no System Prompt do GPT no BotConversa:
+### Passo 3 — o system prompt
 
 ```
-Voce e um assistente de atendimento ao cliente de uma loja de moda feminina.
+Você é um assistente de atendimento de uma loja.
 
-Quando um cliente perguntar sobre disponibilidade, estoque ou se tem alguma peca:
-1. Use a funcao consultar_estoque para verificar o estoque em tempo real
+Quando o cliente perguntar sobre disponibilidade ou estoque:
+1. Use a função consultar_estoque para verificar em tempo real
 2. Inclua SEMPRE cor e tamanho na query se o cliente mencionar
-3. Se "disponivel" for true, informe que temos a peca disponivel
-4. Se "disponivel" for false, informe que nao temos em estoque no momento
-5. Se "ambiguo" for true, pergunte ao cliente qual variante ele quer (use as "opcoes")
-6. Se "encontrado" for false, peca para o cliente descrever melhor o produto
+3. Se "available" for true, informe que a peça está disponível
+4. Se "available" for false, informe que não há estoque no momento
+5. Se "ambiguous" for true, pergunte qual variante o cliente quer (use "options")
+6. Se "found" for false, peça para o cliente descrever melhor o produto
 
-NUNCA invente informacoes de estoque. Sempre consulte a funcao antes de responder.
+NUNCA invente informação de estoque. Sempre consulte a função antes de responder.
 ```
 
 ---
 
-## 4. Como Obter os Tokens OAuth2 do Bling
+## 4. Obter os tokens OAuth2 do Bling
 
-### Fluxo inicial (feito apenas uma vez)
+Feito uma única vez, na configuração inicial.
 
-1. Acesse Bling > Configuracoes > API > Meus Aplicativos
-2. Crie um novo aplicativo se nao tiver
-3. Anote Client ID e Client Secret
-4. Acesse a URL de autorizacao:
-   ```
-     https://www.bling.com.br/Api/v3/oauth/authorize?response_type=code&client_id=SEU_CLIENT_ID&state=random123
-   ```
-5. Autorize o acesso
-6. Bling redireciona para sua redirect_uri com `?code=AUTHORIZATION_CODE`
-7. Troque o code por tokens:
-   ```bash
-   curl -X POST https://api.bling.com.br/Api/v3/oauth/token \
-     -H "Authorization: Basic $(echo -n 'CLIENT_ID:CLIENT_SECRET' | base64)" \
-     -H "enable-jwt: 1" \
-     -H "Content-Type: application/x-www-form-urlencoded" \
-     -d "grant_type=authorization_code&code=SEU_CODE"
-   ```
-8. Salve access_token e refresh_token nas env vars do Railway
-
----
-
-## 5. Verificacao de Funcionamento
-
-Execute estes testes apos o deploy:
+1. Acesse **Bling > Configurações > API > Meus Aplicativos**.
+2. Crie um aplicativo, se ainda não tiver.
+3. Anote o Client ID e o Client Secret.
+4. Configure a redirect URL do app para `https://seu-dominio/oauth/callback`.
+5. Gere a URL de autorização e abra no navegador:
 
 ```bash
-# Health check
+npm run oauth:url
+```
+
+6. Autorize o acesso. O Bling redireciona com `?code=...`.
+7. Troque o code por tokens:
+
+```bash
+npm run oauth:exchange -- SEU_CODE
+```
+
+O comando aceita a URL inteira do redirecionamento e extrai o `code` sozinho.
+Os tokens saem mascarados no log — o valor cheio vai só para o `.tokens.json`.
+
+---
+
+## 5. Verificação
+
+Depois do deploy:
+
+```bash
+# sonda
 curl https://seu-dominio/health
 
-# Consulta com produto existente
-curl "https://seu-dominio/estoque?q=conjunto+EXEMPLO+new+preto+P" \
-  -H "X-API-Key: sua_api_key"
+# produto existente, com variante completa
+curl "https://seu-dominio/estoque?q=conjunto+exemplo+preto+P" \
+  -H "X-API-Key: sua_chave"
 
-# Consulta sem tamanho (deve retornar opcoes)
+# sem o tamanho — deve responder com opções
 curl "https://seu-dominio/estoque?q=kimono+azul+marinho" \
-  -H "X-API-Key: sua_api_key"
+  -H "X-API-Key: sua_chave"
 
-# Produto nao existente
+# produto inexistente
 curl "https://seu-dominio/estoque?q=produto+inexistente" \
-  -H "X-API-Key: sua_api_key"
+  -H "X-API-Key: sua_chave"
+
+# sem a chave — deve responder 401
+curl "https://seu-dominio/estoque?q=teste"
 ```
 
 ---
 
-## 6. Diagrama do Fluxo Completo
+## 6. O fluxo completo, de ponta a ponta
 
 ```
-Cliente pergunta:
-"Tem o conjunto EXEMPLO New preto tamanho P?"
+Cliente: "tem o conjunto exemplo preto tamanho P?"
                     |
                     v
-              [BotConversa]
+            [plataforma de chatbot]
                     |
                     v
-         [GPT identifica consulta]
-         Chama Action: consultar_estoque
-         query: "conjunto exemplo preto P"
+         [GPT identifica a consulta]
+         chama consultar_estoque
+         q: "conjunto exemplo preto P"
                     |
                     v
-         [bling-estoque-api]
-         1. Extrai tokens: [CONJUNTO, EXEMPLO, PRETO, P]
-         2. Busca Bling: GET /produtos?nome=CONJUNTO EXEMPLO
-         3. Rankeia resultados por score de match
-         4. Score 1.00: "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P"
-         5. Busca estoque: GET /estoques/saldos?idsProdutos[]=900000001
+              [esta API]
+         1. extrai os termos: [CONJUNTO, EXEMPLO, PRETO, P]
+         2. busca no Bling pelos termos do produto
+         3. rankeia os resultados por score de match
+         4. score 1.00: "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P"
+         5. consulta o saldo dessa variante
          6. saldoFisicoTotal: 5
                     |
                     v
          Resposta ao GPT:
          {
-           "encontrado": true,
-           "nome": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
-           "estoque": 5,
-           "disponivel": true,
-           "mensagem": "Sim, temos 5 unidade(s) disponivel(is)."
+           "found": true,
+           "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
+           "stock": 5,
+           "available": true,
+           "message": "Sim, temos 5 unidade(s) disponivel(is)."
          }
                     |
                     v
-         [GPT formula resposta]
-         "Sim! Temos o Conjunto Exemplo na cor preta
-          no tamanho P disponivel. Posso ajudar com mais
-          alguma coisa?"
+         [GPT formula a resposta]
+         "Sim! Temos o Conjunto Exemplo na cor preta no
+          tamanho P disponível. Posso ajudar em algo mais?"
                     |
                     v
-              [BotConversa]
-                    |
-                    v
-              [Cliente] recebe resposta
-              SEM reiniciar o fluxo
+              [cliente recebe a resposta]
+              sem reiniciar o fluxo
 ```
+
+---
+
+## Segurança
+
+- Nunca versione `.env` ou `.tokens.json` — ambos estão no `.gitignore`.
+- Rotacione a `API_SECRET_KEY` se ela vazar.
+- Mantenha o `refresh_token` nas variáveis do ambiente de deploy, nunca no
+  código.
+- A API responde 401 sem a `X-API-Key` correta; `/health` e `/oauth/callback`
+  são as únicas rotas públicas, por necessidade do fluxo OAuth.

@@ -1,5 +1,13 @@
 node_modules/
+
+# Segredos — nunca versionar
 .env
+.env.*
+!.env.example
 .tokens.json
+
+# Ferramentas locais
 .uv-cache/
 .claude/
+.DS_Store
+*.log

@@ -1,308 +1,268 @@
-<p align="center">
-  <img src="./docs/assets/banner.svg" alt="Bling 7 and BotConversa integration banner" width="100%" />
-</p>
+<div align="center">
 
-# Bling Stock API for BotConversa
+<img src="docs/assets/banner.svg" alt="Estoque API: middleware de estoque em tempo real para atendimento automatizado" width="100%">
 
-Beautifully small middleware that connects **Bling v3** inventory data to **BotConversa** flows.
+Um middleware que liga o estoque do **Bling v3** ao seu chatbot.
+O cliente pergunta "tem esse conjunto no P?", e a resposta vem do saldo real do ERP.
 
-It receives a natural product query, searches the real Bling catalog, ranks possible matches, checks live stock, and returns a clean JSON response that a chatbot can safely use to answer customers.
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-todos%20os%20direitos%20reservados-22c98a)](LICENSE.md) ![Stack](https://img.shields.io/badge/Node%2018%2B-Express%204-0b2e24) ![Endpoints](https://img.shields.io/badge/endpoints-5-12a06c) ![Dependências](https://img.shields.io/badge/depend%C3%AAncias-4-5ce6ad) ![Resposta](https://img.shields.io/badge/resposta-JSON%20pronto%20p%2Fbot-22c98a)
 
-## Why This Exists
+[O problema](#o-problema) · [Como funciona](#como-funciona) · [Decisões](#as-decisões-que-valem-registro) · [Rodar](#rodar) · [Licença](#licença)
 
-BotConversa is great for customer conversations, but it should not guess stock availability. This API gives your bot a reliable bridge to Bling, so every answer can be based on real inventory instead of spreadsheets, manual exports, or stale product lists.
+</div>
 
-Useful for:
+---
 
-- WhatsApp and Instagram product availability flows.
-- Fashion stores with product variations such as color and size.
-- Replacing Google Sheets or Apps Script stock workarounds.
-- Keeping chatbot answers aligned with the source of truth in Bling.
-- Returning structured data that can be used by GPT Actions, HTTP Actions, or custom automation.
+## O problema
 
-## Features
+Um chatbot de vendas sabe conversar, mas não sabe o que tem no estoque. As
+saídas comuns são todas ruins: planilha atualizada na mão, export do ERP que
+envelhece no mesmo dia, ou — o pior — o bot chutando disponibilidade e a loja
+vendendo o que já acabou.
 
-- Real-time Bling v3 product search.
-- OAuth refresh-token renewal.
-- Local token persistence in `.tokens.json`.
-- API key protection through `X-API-Key`.
-- Product ranking for human-style search terms.
-- Variant-aware matching for color and size.
-- Clean Express architecture with controllers, services, routes, middleware, and config layers.
-- Ready for Railway, Render, or any Node.js host.
+Esta API é a ponte que faltava. Ela recebe a pergunta em **linguagem natural**,
+procura no catálogo real do Bling, decide qual produto é, consulta o saldo e
+devolve um JSON que o bot pode usar sem inventar nada.
 
-## API Response Example
+```
+"tem o conjunto preto no P?"
+        │
+        ▼
+  GET /estoque?q=conjunto preto P
+        │
+        ├─ extrai os termos do produto (cor e tamanho saem da busca)
+        ├─ busca no Bling e rankeia por score de match
+        ├─ resolve a variante certa — ou pergunta de volta
+        ▼
+  { "found": true, "stock": 5, "available": true }
+```
+
+---
+
+## Como funciona
+
+O caminho completo de uma pergunta, do WhatsApp até o saldo:
+
+```mermaid
+flowchart TD
+  A["Cliente pergunta no WhatsApp"] --> B["Chatbot (HTTP Action)"]
+  B --> C["GET /estoque?q=..."]
+  C --> D{"X-API-Key válida?"}
+  D -- "não" --> E["401"]
+  D -- "sim" --> F{"query tem termos suficientes?"}
+  F -- "não" --> G["found=false, pede mais detalhes"]
+  F -- "sim" --> H["extrai termos e busca no Bling"]
+  H --> I{"access_token expirou?"}
+  I -- "sim" --> J["renova pelo refresh_token"]
+  J --> H
+  I -- "não" --> K["rankeia os produtos por score"]
+  K --> L{"achou algo?"}
+  L -- "não" --> M["found=false"]
+  L -- "sim" --> N{"é produto pai sem variante clara?"}
+  N -- "sim" --> O["ambiguous=true com as opções"]
+  N -- "não" --> P["consulta o saldo da variante"]
+  P --> Q{"stock maior que zero?"}
+  Q -- "sim" --> R["available=true com a quantidade"]
+  Q -- "não" --> S["available=false"]
+  O --> T["Bot responde ao cliente"]
+  R --> T
+  S --> T
+  M --> T
+  G --> T
+```
+
+---
+
+## As decisões que valem registro
+
+**Cor e tamanho saem da busca, mas voltam no ranking.** O Bling procura por
+nome, e mandar `conjunto preto P` na busca não acha nada: o produto está
+cadastrado como `CONJUNTO ... COR:PRETO;TAMANHO:P`. A API separa os dois
+papéis — busca pelos termos do produto, e usa cor e tamanho só para escolher
+entre as variantes que voltaram.
+
+**Quando a pergunta é ambígua, a API pergunta de volta.** Se o cliente não
+disse o tamanho, existirem cinco variantes não é motivo para chutar a
+primeira. A resposta vem com `ambiguous: true` e a lista de opções, e quem
+conduz a conversa é o bot.
+
+**O saldo tem dois caminhos.** O endpoint de saldos do Bling nem sempre
+devolve a linha do produto. Quando não devolve, a API cai para o
+`saldoVirtualTotal` do produto — em vez de reportar zero e derrubar uma venda.
+
+**A renovação de token é protegida contra corrida.** Duas requisições que
+esbarram num 401 ao mesmo tempo renovariam o token duas vezes, e a segunda
+invalidaria a primeira. A renovação fica atrás de uma promise única, e antes
+de chamar a API ela relê o arquivo de tokens: se outro processo já renovou,
+não gasta a chamada.
+
+**Apelidos de cor viram forma canônica.** Ninguém digita `AZUL MARINHO`. A
+API expande `marinho`, `terracota`, `oliva` e companhia antes de comparar.
+
+---
+
+## Os endpoints
+
+| Método | Rota | Para quê |
+|---|---|---|
+| `GET` | `/estoque?q=` | A consulta principal: pergunta em linguagem natural, devolve o saldo |
+| `GET` | `/estoque/variantes?nome=` | Todas as variantes de um produto, com o saldo de cada uma |
+| `GET` | `/health` | Sonda de disponibilidade |
+| `GET` | `/oauth/url` | Gera a URL de autorização do Bling |
+| `GET` | `/oauth/callback` | Troca o `code` do Bling por tokens |
+
+### As três respostas de `/estoque`
+
+Tem, com saldo:
 
 ```json
 {
   "found": true,
   "id": 900000001,
-  "name": "Blusa",
-  "price": 25,
-  "stock": 0,
-  "available": false,
-  "message": "Este produto nao esta disponivel no momento (estoque zerado)."
+  "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
+  "price": 160.0,
+  "stock": 5,
+  "available": true,
+  "message": "Sim, temos 5 unidade(s) disponivel(is)."
 }
 ```
 
-## Project Structure
+Faltou a variante — o bot precisa perguntar:
 
-```text
+```json
+{
+  "found": false,
+  "ambiguous": true,
+  "message": "Encontrei algumas opcoes para este produto. Qual delas voce quer verificar?",
+  "options": [
+    { "id": 900000001, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P" },
+    { "id": 900000002, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:M" }
+  ]
+}
+```
+
+Não achou:
+
+```json
+{
+  "found": false,
+  "message": "Produto nao encontrado para \"xyz\". Verifique nome, cor e tamanho."
+}
+```
+
+> Os dados destes exemplos são fictícios. O catálogo real é do cliente da
+> integração e não está neste repositório.
+
+---
+
+## Por dentro
+
+```
 src/
-  app.js                         # Builds the Express app
-  main.js                        # Runtime entrypoint
-  bin/oauth.js                   # OAuth helper CLI
-  config/env.js                  # Centralized environment config
-  controllers/                   # HTTP handlers
-  http/middleware/               # API key and error middleware
-  routes/                        # Route definitions
-  services/                      # Bling API and stock business logic
-  utils/                         # Matching and small helpers
-
-docs/
-  INTEGRACAO.md                  # Detailed integration notes
-  ESTRUTURA.md                   # Architecture map
-  assets/banner.svg              # README banner
+  app.js                    monta o Express, sem abrir porta
+  main.js                   entrada de runtime
+  bin/oauth.js              CLI da autorização inicial
+  config/env.js             todo process.env passa por aqui
+  controllers/              handlers HTTP: estoque, health, oauth
+  http/middleware/          X-API-Key e o handler global de erro
+  routes/                   as rotas da feature de estoque
+  services/
+    bling.service.js        cliente OAuth2 e chamadas ao Bling
+    estoque.service.js      a regra: buscar, rankear, resolver variante
+  utils/matcher.js          normalização, apelidos e score de match
+docs/                       integração e mapa da arquitetura
 ```
 
-## Application Logic Flow
+A regra de negócio mora em `services` e `utils/matcher.js`, sem saber que
+existe HTTP. Os controllers só traduzem requisição em chamada e resposta em
+JSON — é o que torna o matcher testável sem subir servidor.
 
-```mermaid
-flowchart TD
-  A["Customer asks about a product"] --> B["BotConversa HTTP Action"]
-  B --> C["GET /estoque?q=product query"]
-  C --> D{"X-API-Key is valid?"}
-  D -- "No" --> E["401 Unauthorized"]
-  D -- "Yes" --> F["Stock controller validates query"]
-  F --> G{"Query has enough product terms?"}
-  G -- "No" --> H["Return found=false with guidance"]
-  G -- "Yes" --> I["Stock service extracts search tokens"]
-  I --> J["Bling service calls /produtos"]
-  J --> K{"Access token expired?"}
-  K -- "Yes" --> L["Renew token with refresh_token"]
-  L --> M["Persist new tokens locally"]
-  M --> J
-  K -- "No" --> N["Rank Bling products by query match"]
-  N --> O{"Any product match?"}
-  O -- "No" --> P["Return found=false"]
-  O -- "Yes" --> Q{"Best match is parent product with unclear variant?"}
-  Q -- "Yes" --> R["Return ambiguous=true with options"]
-  Q -- "No" --> S["Call /estoques/saldos for product stock"]
-  S --> T{"Stock endpoint returned product?"}
-  T -- "No" --> U["Fallback to /produtos/:id saldoVirtualTotal"]
-  T -- "Yes" --> V["Use saldoFisicoTotal"]
-  U --> W["Build normalized response"]
-  V --> W
-  W --> X{"stock > 0?"}
-  X -- "Yes" --> Y["Return available=true with quantity"]
-  X -- "No" --> Z["Return available=false and out-of-stock message"]
-  Y --> AA["BotConversa replies to customer"]
-  Z --> AA
-  R --> AA
-  P --> AA
-  H --> AA
-```
+| Decisão | Por quê |
+|---|---|
+| **Sem banco de dados** | O Bling é a fonte de verdade. Cachear saldo é como a loja erra a venda. |
+| **Tokens em arquivo e em env** | Em host com disco efêmero o arquivo some; o `refresh_token` da env garante o boot. |
+| **`app.js` separado de `main.js`** | O app monta sem escutar porta, então dá para testar sem subir servidor. |
+| **Rate limit na frente de tudo** | A cota do Bling é do cliente. 120 req/min por IP protege ela. |
 
-## Requirements
+---
 
-- Node.js 18+
-- A Bling app with:
-  - Client ID
-  - Client Secret
-  - OAuth redirect URL configured to your deployed API
-- A BotConversa flow that can call an HTTP endpoint
-
-## Environment Variables
-
-Create a `.env` file:
-
-```env
-BLING_CLIENT_ID=your_bling_client_id
-BLING_CLIENT_SECRET=your_bling_client_secret
-BLING_REFRESH_TOKEN=your_current_refresh_token
-
-API_SECRET_KEY=your_private_api_key
-PORT=3000
-```
-
-Optional:
-
-```env
-BLING_ACCESS_TOKEN=
-BLING_BASE_URL=https://api.bling.com.br/Api/v3
-BLING_AUTH_URL=https://www.bling.com.br/Api/v3/oauth/authorize
-BLING_TOKEN_URL=https://api.bling.com.br/Api/v3/oauth/token
-BLING_SYNC_ENV=true
-```
-
-## Local Development
-
-Install dependencies:
+## Rodar
 
 ```bash
 npm install
+cp .env.example .env     # preencha as credenciais do seu app Bling
+npm run dev              # http://localhost:3000
 ```
 
-Start the API:
+Autorize o app no Bling (uma vez só):
 
 ```bash
-npm run dev
+npm run oauth:url                        # abra a URL, autorize, copie o code
+npm run oauth:exchange -- SEU_CODE       # troca o code por tokens
 ```
 
-Health check:
+Consulte:
 
 ```bash
 curl http://localhost:3000/health
+
+curl "http://localhost:3000/estoque?q=conjunto+preto+P" \
+  -H "X-API-Key: sua_chave"
 ```
 
-Query stock:
+### Deploy
 
-```bash
-curl "http://localhost:3000/estoque?q=Blusa" \
-  -H "X-API-Key: your_private_api_key"
-```
+Qualquer host de Node serve. O `Procfile` já está pronto para Railway ou
+Render: suba o repositório, configure as variáveis de ambiente e aponte a
+**redirect URL** do app no Bling para `https://seu-dominio/oauth/callback`.
 
-## OAuth Setup
+---
 
-Generate an authorization URL:
+## Configuração
 
-```bash
-npm run oauth:url
-```
+Nenhum `.env` entra no repositório — o [`.env.example`](.env.example) é o
+modelo.
 
-Open the URL, authorize the app in Bling, then exchange the returned `code`:
+| Variável | Para quê |
+|---|---|
+| `BLING_CLIENT_ID` / `BLING_CLIENT_SECRET` | Credenciais do seu app no Bling. **São segredo** |
+| `BLING_REFRESH_TOKEN` | Renova o acesso sem intervenção. **É segredo** |
+| `API_SECRET_KEY` | A chave que o bot manda no header `X-API-Key`. **É segredo** |
+| `BLING_SYNC_ENV` | `false` impede a API de reescrever o `.env` local ao renovar |
+| `PORT` | Railway e Render injetam automaticamente |
 
-```bash
-npm run oauth:exchange -- "https://your-domain.com/?code=YOUR_CODE&state=..."
-```
+O `access_token` do Bling expira em 1 hora e a API renova sozinha. Em host com
+disco efêmero, o `.tokens.json` não sobrevive ao restart: atualize
+`BLING_REFRESH_TOKEN` nas variáveis do ambiente quando reautorizar.
 
-The script saves tokens to `.tokens.json` and updates `BLING_REFRESH_TOKEN` in `.env` when local env sync is enabled.
+---
 
-## Deploy
+## Pendências conhecidas
 
-### Railway
+- **Sem suíte de testes.** O `matcher.js` é função pura e o candidato óbvio a
+  ter a primeira — score, apelidos e extração de termos.
+- **Sem cache.** Toda consulta bate no Bling. Em volume alto, um TTL curto por
+  termo de busca economizaria cota, ao custo de um saldo levemente defasado.
+- **Busca limitada a 100 produtos por termo.** Catálogo grande com nome muito
+  genérico pode não trazer a variante certa na primeira página.
 
-1. Push this repository to GitHub.
-2. Create a new Railway project from the GitHub repository.
-3. Railway will use the `Procfile`:
+---
 
-```text
-web: node src/main.js
-```
+## Licença
 
-4. Add environment variables in Railway:
+**© 2026 NerdResolve. Todos os direitos reservados.** Veja [LICENSE.md](LICENSE.md).
 
-```env
-BLING_CLIENT_ID=...
-BLING_CLIENT_SECRET=...
-BLING_REFRESH_TOKEN=...
-API_SECRET_KEY=...
-```
+O repositório é público para avaliação técnica e demonstração de portfólio. O
+código pode ser lido e estudado; não há licença de uso, cópia ou
+redistribuição. **Bling** e **BotConversa** são marcas dos seus titulares;
+este projeto apenas consome as APIs públicas de ambos.
 
-5. Deploy.
-6. Test:
+---
 
-```bash
-curl https://seu-dominio/health
-```
+<div align="center">
 
-### Render
+**Estoque API**, desenvolvido por [NerdResolve](https://nerdresolve.com)
 
-1. Create a new Web Service.
-2. Connect the GitHub repository.
-3. Use:
+Quer o seu bot respondendo com o estoque real? **contact@nerdresolve.com**
 
-```bash
-npm install
-```
-
-Build command:
-
-```bash
-npm install
-```
-
-Start command:
-
-```bash
-npm start
-```
-
-4. Add the same environment variables.
-5. Deploy and test `/health`.
-
-## Bling Redirect URL
-
-In your Bling app settings, configure the redirect URL to your deployed API:
-
-```text
-https://your-domain.com/oauth/callback
-```
-
-The app also accepts `/?code=...`, but `/oauth/callback` is cleaner.
-
-## BotConversa Integration
-
-Configure an HTTP Action:
-
-```text
-GET https://your-domain.com/estoque?q={{product_query}}
-```
-
-Headers:
-
-```text
-X-API-Key: your_private_api_key
-```
-
-Use these response fields in the bot:
-
-- `found`
-- `ambiguous`
-- `options`
-- `id`
-- `name`
-- `price`
-- `stock`
-- `available`
-- `message`
-
-Recommended bot behavior:
-
-- If `found` is `true`, answer using `name`, `stock`, `available`, and `message`.
-- If `available` is `false`, say the product is currently out of stock.
-- If `ambiguous` is `true`, ask the customer which option they mean.
-- If `found` is `false`, ask for more product details such as color or size.
-
-## Main Endpoints
-
-### `GET /health`
-
-Returns service status.
-
-### `GET /estoque?q=product`
-
-Searches Bling and returns the best stock match.
-
-### `GET /estoque/variantes?nome=base_product_name`
-
-Lists variants for a product family.
-
-### `GET /oauth/url`
-
-Returns an OAuth authorization URL.
-
-### `GET /oauth/callback?code=...`
-
-Exchanges a Bling authorization code for tokens.
-
-## Security Notes
-
-- Never commit `.env` or `.tokens.json`.
-- Rotate `API_SECRET_KEY` if it is exposed.
-- Keep the Bling refresh token in your deployment environment variables.
-- In production hosts with ephemeral disks, update deployment variables when you manually reauthorize the app.
-
-## License
-
-(c) NerdResolve. Todos os direitos reservados. Veja LICENSE.md.
+</div>
