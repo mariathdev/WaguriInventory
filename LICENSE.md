@@ -23,6 +23,12 @@ Não pode:
 - reutilizar o código em outro projeto
 - redistribuir, vender ou oferecer como serviço
 
+## A marca NerdResolve
+
+A identidade visual da **NerdResolve** (o símbolo dos óculos em
+`docs/brand/`, o nome e a paleta) pertence à NerdResolve e **não** está
+coberta por nenhuma permissão acima.
+
 ## Marcas de terceiros
 
 **Bling** e **BotConversa** são marcas dos seus respectivos titulares. Este

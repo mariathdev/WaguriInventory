@@ -1,13 +1,19 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="Estoque API: middleware de estoque em tempo real para atendimento automatizado" width="100%">
+<img src="docs/brand/banner.svg" alt="NerdResolve Inventory API: o estoque do ERP em tempo real, dentro do seu chatbot" width="100%">
 
-Um middleware que liga o estoque do **Bling v3** ao seu chatbot.
-O cliente pergunta "tem esse conjunto no P?", e a resposta vem do saldo real do ERP.
+# Inventory API
 
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-todos%20os%20direitos%20reservados-22c98a)](LICENSE.md) ![Stack](https://img.shields.io/badge/Node%2018%2B-Express%204-0b2e24) ![Endpoints](https://img.shields.io/badge/endpoints-5-12a06c) ![Dependências](https://img.shields.io/badge/depend%C3%AAncias-4-5ce6ad) ![Resposta](https://img.shields.io/badge/resposta-JSON%20pronto%20p%2Fbot-22c98a)
+**O estoque do ERP em tempo real, dentro do seu chatbot.** O cliente pergunta
+"tem esse conjunto no P?", e a resposta vem do saldo real do **Bling v3** — não
+de planilha, não de chute.
 
-[O problema](#o-problema) · [Como funciona](#como-funciona) · [Decisões](#as-decisões-que-valem-registro) · [Rodar](#rodar) · [Licença](#licença)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-todos%20os%20direitos%20reservados-7C3AED)](LICENSE.md)
+[![Node](https://img.shields.io/badge/node-%E2%89%A518-7C3AED)](package.json)
+[![Stack](https://img.shields.io/badge/Express%204-OAuth2-7C3AED)](package.json)
+[![Endpoints](https://img.shields.io/badge/endpoints-5-7C3AED)](#os-endpoints)
+
+[O problema](#o-problema) &nbsp;·&nbsp; [Como funciona](#como-funciona) &nbsp;·&nbsp; [Decisões](#as-decisões-que-valem-registro) &nbsp;·&nbsp; [Rodar](#rodar) &nbsp;·&nbsp; [Licença](#licença)
 
 </div>
 
@@ -261,8 +267,12 @@ este projeto apenas consome as APIs públicas de ambos.
 
 <div align="center">
 
-**Estoque API**, desenvolvido por [NerdResolve](https://nerdresolve.com)
+<img src="docs/brand/nerdresolve-mark.png" alt="" width="72">
+
+**Inventory API** &nbsp;·&nbsp; desenvolvido por [NerdResolve](https://nerdresolve.com)
 
 Quer o seu bot respondendo com o estoque real? **contact@nerdresolve.com**
+
+<sub>Feito por <a href="https://github.com/nerdresolve">Matheus Mariath</a> · NerdResolve</sub>
 
 </div>

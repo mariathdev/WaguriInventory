@@ -1,15 +1,15 @@
 {
-  "name": "bling-estoque-api",
+  "name": "inventory-api",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Middleware de consulta de estoque Bling v3 para chatbots de atendimento",
+  "description": "Middleware que liga o estoque do Bling v3 a chatbots de atendimento",
   "author": "NerdResolve <contact@nerdresolve.com>",
   "license": "SEE LICENSE IN LICENSE.md",
-  "homepage": "https://github.com/nerdresolve/BlingAPI",
+  "homepage": "https://github.com/nerdresolve/InventoryAPI",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nerdresolve/BlingAPI.git"
+    "url": "https://github.com/nerdresolve/InventoryAPI.git"
   },
   "main": "src/main.js",
   "scripts": {

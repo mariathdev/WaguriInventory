@@ -28,7 +28,7 @@ src/
 docs/
   INTEGRACAO.md                  # Guia de integracao e deploy
   ESTRUTURA.md                   # Este mapa
-  assets/banner.svg              # Banner do README
+  brand/                         # Banner e marca NerdResolve
 ```
 
 ## Regra de organizacao
