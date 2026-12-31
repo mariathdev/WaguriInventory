@@ -1,47 +1,34 @@
 import 'dotenv/config';
-import { env } from '../config/env.js';
-import { exchangeAuthorizationCode, getAuthorizationUrl, maskToken } from '../services/bling.service.js';
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { createInterface } from 'node:readline/promises';
+import { getAuthorizationUrl, exchangeAuthorizationCode } from '../services/bling.service.js';
+import { lifetime, nonce } from '../services/oauth-state.js';
 
-function getCodeFromInput() {
-  const raw = process.argv[2] || process.env.BLING_AUTHORIZATION_CODE || '';
-  if (!raw) return '';
-
-  try {
-    const parsed = new URL(raw);
-    return parsed.searchParams.get('code') || raw;
-  } catch {
-    return raw;
-  }
-}
-
-function printAuthorizationUrl() {
-  console.log('Open this URL, authorize the app, and copy the "code" parameter from the redirect:');
-  console.log(getAuthorizationUrl());
-  console.log('');
-  console.log('Then run: npm run oauth:exchange -- YOUR_CODE');
-}
-
-async function exchangeCode(code) {
-  const tokens = await exchangeAuthorizationCode(code);
-
-  console.log(`Tokens saved to ${env.bling.tokenFile}`);
-  console.log('BLING_REFRESH_TOKEN updated in local .env when the file exists.');
-  console.log(`Access token: ${maskToken(tokens.accessToken)}`);
-  console.log(`Refresh token: ${maskToken(tokens.refreshToken)}`);
-}
-
-const code = getCodeFromInput();
-
+const file = '.bling-state.json';
 try {
-  if (!code) {
-    printAuthorizationUrl();
-  } else {
-    await exchangeCode(code);
-  }
-} catch (error) {
-  const status = error.response?.status;
-  const data = error.response?.data;
-  const message = data?.error?.message || data?.error?.description || data?.message || error.message;
-  console.error(status ? `OAuth failed (${status}): ${message}` : `OAuth failed: ${message}`);
+  if (process.argv[2] === 'start') {
+    const state = nonce();
+    const url = getAuthorizationUrl(state);
+    writeFileSync(file, JSON.stringify({ state, expires: Date.now() + lifetime }), { mode: 0o600, flag: 'wx' });
+    console.log(url);
+  } else if (process.argv[2] === 'exchange') {
+    const input = createInterface({ input: process.stdin, output: process.stdout });
+    let url;
+    try {
+      url = new URL(await input.question('Cole a URL completa de retorno do Bling: '));
+    } finally {
+      input.close();
+    }
+    const { state, expires } = JSON.parse(readFileSync(file, 'utf8'));
+    const codes = url.searchParams.getAll('code');
+    const states = url.searchParams.getAll('state');
+    if (Date.now() >= expires || states.length !== 1 || states[0] !== state ||
+        codes.length !== 1 || !codes[0] || url.searchParams.has('error')) throw new Error();
+    unlinkSync(file);
+    await exchangeAuthorizationCode(codes[0]);
+    console.log('Autorização concluída.');
+  } else throw new Error();
+} catch {
+  console.error('A autorização falhou. Para reiniciar, descarte o arquivo local .bling-state.json e gere uma nova URL.');
   process.exitCode = 1;
 }

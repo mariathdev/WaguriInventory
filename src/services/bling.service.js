@@ -153,8 +153,6 @@ async function renewAccessToken() {
     });
 
     console.log('[bling] Tokens renewed successfully.');
-    console.log(`[bling] Access token: ${maskToken(tokenState.accessToken)}`);
-    console.log(`[bling] Refresh token: ${maskToken(tokenState.refreshToken)}`);
   })();
 
   try {
@@ -207,8 +205,6 @@ export async function exchangeAuthorizationCode(code) {
   persistTokens(tokens);
 
   console.log('[bling] OAuth authorization completed.');
-  console.log(`[bling] Access token: ${maskToken(tokenState.accessToken)}`);
-  console.log(`[bling] Refresh token: ${maskToken(tokenState.refreshToken)}`);
 
   return tokens;
 }

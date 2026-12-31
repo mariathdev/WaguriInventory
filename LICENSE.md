@@ -1,6 +1,6 @@
 # License
 
-**© 2026 NerdResolve. All rights reserved.**
+**© 2026 Matheus Tavares Mariath Vianna. All rights reserved.**
 
 This repository is public for **technical evaluation and portfolio
 demonstration**. The code may be read, studied and quoted with attribution.
@@ -23,10 +23,10 @@ You may not:
 - reuse the code in another project
 - redistribute, sell or offer it as a service
 
-## The NerdResolve brand
+## The Waguri brand
 
-The **NerdResolve** visual identity (the glasses mark in `docs/brand/`, the
-name and the palette) belongs to NerdResolve and is **not** covered by any
+The **Waguri** visual identity (the logo, the
+name and the palette) belongs to Matheus Tavares Mariath Vianna and is **not** covered by any
 permission above.
 
 ## Third-party trademarks

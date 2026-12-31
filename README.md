@@ -39,13 +39,13 @@ cp .env.example .env
 ```
 
 Set `BLING_CLIENT_ID`, `BLING_CLIENT_SECRET` and `API_SECRET_KEY` in `.env`.
-**Without an API key, protected routes accept unauthenticated requests.**
+**The server refuses to start without an API key.**
 
 Run `npm run oauth:url`, open the printed URL and authorize the store.
-Exchange the code from the redirect and start the server.
+Run the exchange command and paste the complete redirect URL at the prompt within five minutes. The CLI requires the original state file in the same directory. Do not share the URL or commit the state file.
 
 ```sh
-npm run oauth:exchange -- YOUR_CODE
+npm run oauth:exchange
 npm run dev
 ```
 
@@ -156,3 +156,8 @@ redistribute it. **Bling** and **BotConversa** are trademarks of their
 respective owners; this project only consumes the public APIs of both.
 
 <p align="center"><sub>Desenvolvido por <a href="https://waguri.dev/">waguri.dev</a></sub></p>
+
+
+### Browser authorization
+
+Use HTTPS. Start the request to `/oauth/url` with the API key from a trusted operator session. Complete the authorization in that same browser. The callback validates a single-use state bound to a secure, HTTP-only cookie. Pending requests expire after five minutes and live in one process. Use session affinity for multiple instances. Restart authorization after a restart. Do not store the API key in public frontend code.

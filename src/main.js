@@ -2,6 +2,8 @@ import 'dotenv/config';
 import { createApp } from './app.js';
 import { env, getMissingRequiredEnv } from './config/env.js';
 
+if (!env.apiSecretKey.trim()) throw new Error('API_SECRET_KEY is required');
+
 const app = createApp();
 
 app.listen(env.port, () => {

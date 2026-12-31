@@ -15,8 +15,8 @@
   "scripts": {
     "start": "node src/main.js",
     "dev": "node --watch src/main.js",
-    "oauth:url": "node src/bin/oauth.js",
-    "oauth:exchange": "node src/bin/oauth.js"
+    "oauth:url": "node src/bin/oauth.js start",
+    "oauth:exchange": "node src/bin/oauth.js exchange"
   },
   "dependencies": {
     "axios": "^1.7.2",
