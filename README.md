@@ -16,9 +16,16 @@ A customer asks for a black set in size P. The chatbot sends `conjunto preto P` 
 
 [![GET estoque returns five units of Conjunto preto P from the test catalog](docs/screenshots/example.png)](docs/screenshots/example.png)
 
-<sub>Response from the local HTTP test with a fictional catalog. [Run the example](test/stock.test.js) with <code>node --test</code>.</sub>
+[Mobile example](docs/screenshots/mobile.png) · [HTTP test](test/stock.test.js)
 
 ## Getting started
+
+```sh
+git clone https://github.com/mariathdev/WaguriInventory.git
+cd WaguriInventory
+```
+
+Open [docs/demo.html](docs/demo.html) locally to compare five units, the last unit and an empty shelf. Each scenario includes a downloadable JSON example. The demo uses fictional data and works offline.
 
 | Goal | Requirements |
 | --- | --- |
@@ -81,7 +88,7 @@ In stock, with a balance:
   "price": 160.0,
   "stock": 5,
   "available": true,
-  "message": "Sim, temos 5 unidade(s) disponivel(is)."
+  "message": "Sim, temos 5 unidades disponíveis."
 }
 ```
 
@@ -91,7 +98,7 @@ The variant is missing — the bot needs to ask:
 {
   "found": false,
   "ambiguous": true,
-  "message": "Encontrei algumas opcoes para este produto. Qual delas voce quer verificar?",
+  "message": "Encontrei algumas opções. Qual delas você quer consultar?",
   "options": [
     { "id": 900000001, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P" },
     { "id": 900000002, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:M" }
@@ -104,7 +111,7 @@ Not found:
 ```json
 {
   "found": false,
-  "message": "Produto nao encontrado para \"xyz\". Verifique nome, cor e tamanho."
+  "message": "Produto não encontrado para \"xyz\". Verifique nome, cor e tamanho."
 }
 ```
 

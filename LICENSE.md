@@ -42,4 +42,4 @@ README use fictitious data.
 ## Want something like this?
 
 This repository is a showcase. If you want an integration like this for your
-business, talk to NerdResolve: **contact@nerdresolve.com**
+business, contact [Waguri](https://waguri.dev/) at **contato@waguri.dev**.

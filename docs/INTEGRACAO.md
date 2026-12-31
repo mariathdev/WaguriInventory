@@ -109,7 +109,7 @@ Exemplos de query:
   "price": 160.0,
   "stock": 5,
   "available": true,
-  "message": "Sim, temos 5 unidade(s) disponivel(is)."
+  "message": "Sim, temos 5 unidades disponíveis."
 }
 ```
 
@@ -123,7 +123,7 @@ Exemplos de query:
   "price": 160.0,
   "stock": 0,
   "available": false,
-  "message": "Este produto nao esta disponivel no momento (estoque zerado)."
+  "message": "Este produto está sem estoque no momento."
 }
 ```
 
@@ -133,7 +133,7 @@ Exemplos de query:
 {
   "found": false,
   "ambiguous": true,
-  "message": "Encontrei algumas opcoes para este produto. Qual delas voce quer verificar?",
+  "message": "Encontrei algumas opções. Qual delas você quer consultar?",
   "options": [
     { "id": 900000001, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P" },
     { "id": 900000002, "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:M" }
@@ -146,7 +146,7 @@ Exemplos de query:
 ```json
 {
   "found": false,
-  "message": "Produto nao encontrado para \"xyz\". Verifique nome, cor e tamanho."
+  "message": "Produto não encontrado para \"xyz\". Verifique nome, cor e tamanho."
 }
 ```
 
@@ -262,15 +262,15 @@ curl https://seu-dominio/health
 
 # produto existente, com variante completa
 curl "https://seu-dominio/estoque?q=conjunto+exemplo+preto+P" \
-  -H "X-API-Key: sua_chave"
+  -H "X-API-Key: $API_SECRET_KEY"
 
 # sem o tamanho — deve responder com opções
 curl "https://seu-dominio/estoque?q=kimono+azul+marinho" \
-  -H "X-API-Key: sua_chave"
+  -H "X-API-Key: $API_SECRET_KEY"
 
 # produto inexistente
 curl "https://seu-dominio/estoque?q=produto+inexistente" \
-  -H "X-API-Key: sua_chave"
+  -H "X-API-Key: $API_SECRET_KEY"
 
 # sem a chave — deve responder 401
 curl "https://seu-dominio/estoque?q=teste"
@@ -307,7 +307,7 @@ Cliente: "tem o conjunto exemplo preto tamanho P?"
            "name": "CONJUNTO EXEMPLO COR:PRETO;TAMANHO:P",
            "stock": 5,
            "available": true,
-           "message": "Sim, temos 5 unidade(s) disponivel(is)."
+           "message": "Sim, temos 5 unidades disponíveis."
          }
                     |
                     v

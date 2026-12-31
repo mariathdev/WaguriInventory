@@ -1,15 +1,15 @@
 {
-  "name": "inventory-api",
+  "name": "waguri-inventory",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Middleware que liga o estoque do Bling v3 a chatbots de atendimento",
   "author": "Waguri <contato@waguri.dev>",
   "license": "SEE LICENSE IN LICENSE.md",
-  "homepage": "https://github.com/mariathdev/InventoryAPI",
+  "homepage": "https://github.com/mariathdev/WaguriInventory",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mariathdev/InventoryAPI.git"
+    "url": "https://github.com/mariathdev/WaguriInventory.git"
   },
   "main": "src/main.js",
   "scripts": {

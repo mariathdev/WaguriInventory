@@ -45,8 +45,8 @@ function buildStockResponse(product, stock) {
     stock: Number(stock),
     available: inStock,
     message: inStock
-      ? `Sim, temos ${stock} unidade(s) disponivel(is).`
-      : 'Este produto nao esta disponivel no momento (estoque zerado).',
+      ? `Sim, temos ${stock} ${Number(stock) === 1 ? 'unidade disponível' : 'unidades disponíveis'}.`
+      : 'Este produto está sem estoque no momento.',
   };
 }
 
@@ -54,7 +54,7 @@ export async function checkStock(query) {
   const tokens = extractTokens(query);
 
   if (tokens.length === 0) {
-    return { found: false, message: 'Query muito generica, informe nome do produto.' };
+    return { found: false, message: 'Qual produto você procura?' };
   }
 
   const searchTokens = extractProductSearchTokens(query);
@@ -77,7 +77,7 @@ export async function checkStock(query) {
   if (rankedProducts.length === 0) {
     return {
       found: false,
-      message: `Produto nao encontrado para "${query}". Verifique nome, cor e tamanho.`,
+      message: `Produto não encontrado para "${query}". Verifique nome, cor e tamanho.`,
     };
   }
 
@@ -90,7 +90,7 @@ export async function checkStock(query) {
       return {
         found: false,
         ambiguous: true,
-        message: 'Encontrei algumas opcoes para este produto. Qual delas voce quer verificar?',
+        message: 'Encontrei algumas opções. Qual delas você quer consultar?',
         options: variantCandidates.slice(0, AMBIGUOUS_OPTIONS_LIMIT).map((p) => ({
           id: p.id,
           name: p.nome,

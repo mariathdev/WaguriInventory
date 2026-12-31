@@ -12,12 +12,13 @@ async function listen(t, server) {
 
 test('a protected stock query resolves a size and returns the physical balance', async t => {
   const product = { id: 42, nome: 'Conjunto preto P', preco: 129 };
+  let balance = 5;
   const catalog = await listen(t, createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
     const path = new URL(req.url, 'http://localhost').pathname;
     const data = {
       '/produtos': [product],
-      '/estoques/saldos': [{ produto: { id: product.id }, saldoFisicoTotal: 5 }],
+      '/estoques/saldos': [{ produto: { id: product.id }, saldoFisicoTotal: balance }],
     };
     res.end(JSON.stringify({ data: data[path] }));
   }));
@@ -38,6 +39,15 @@ test('a protected stock query resolves a size and returns the physical balance',
   const result = await response.json();
   assert.deepEqual(result, {
     found: true, id: 42, name: product.nome, price: 129, stock: 5, available: true,
-    message: 'Sim, temos 5 unidade(s) disponivel(is).',
+    message: 'Sim, temos 5 unidades disponíveis.',
   });
+
+  for (const [stock, message] of [
+    [1, 'Sim, temos 1 unidade disponível.'],
+    [0, 'Este produto está sem estoque no momento.'],
+  ]) {
+    balance = stock;
+    const reply = await fetch(url, { headers: { 'X-API-Key': 'local-test' } });
+    assert.deepEqual(await reply.json(), { ...result, stock, message, available: stock > 0 });
+  }
 });
