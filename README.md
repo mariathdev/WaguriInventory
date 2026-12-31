@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/brand/banner.svg" alt="NerdResolve Inventory API: real-time ERP stock, inside your chatbot" width="100%">
+<img src="docs/brand/banner.svg" alt="Waguri Inventory API: real-time ERP stock, inside your chatbot" width="100%">
 
 # Inventory API
 
@@ -8,16 +8,20 @@
 this set in size S?", and the answer comes from the real **Bling v3** balance —
 not from a spreadsheet, not from a guess.
 
-[![License](https://img.shields.io/badge/license-all%20rights%20reserved-7C3AED)](LICENSE.md)
-[![Node](https://img.shields.io/badge/node-%E2%89%A518-7C3AED)](package.json)
-[![Stack](https://img.shields.io/badge/Express%204-OAuth2-7C3AED)](package.json)
-[![Endpoints](https://img.shields.io/badge/endpoints-5-7C3AED)](#the-endpoints)
+[![License](https://img.shields.io/badge/license-all%20rights%20reserved-1C1C1C)](LICENSE.md)
+[![Node](https://img.shields.io/badge/node-%E2%89%A518-1C1C1C)](package.json)
+[![Stack](https://img.shields.io/badge/Express%204-OAuth2-1C1C1C)](package.json)
+[![Endpoints](https://img.shields.io/badge/endpoints-5-1C1C1C)](#the-endpoints)
 
 [The problem](#the-problem) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Decisions](#the-decisions-worth-recording) &nbsp;·&nbsp; [Run it](#run-it) &nbsp;·&nbsp; [License](#license)
 
 </div>
 
 ---
+
+[![Inventory API health response](docs/screenshots/example.png)](docs/screenshots/example.png)
+
+Example response from the local `GET /health` handler. The timestamp is generated for each request.
 
 ## The problem
 
@@ -258,7 +262,7 @@ a host with ephemeral disk, `.tokens.json` doesn't survive a restart: update
 
 ## License
 
-**© 2026 NerdResolve. All rights reserved.** See [LICENSE.md](LICENSE.md).
+See [LICENSE.md](LICENSE.md).
 
 The repository is public for technical evaluation and portfolio demonstration.
 The code may be read and studied; there is no license to use, copy or
@@ -269,12 +273,12 @@ respective owners; this project only consumes the public APIs of both.
 
 <div align="center">
 
-<img src="docs/brand/nerdresolve-mark.png" alt="" width="72">
+<img src="docs/brand/waguri-mark.png" alt="" width="72">
 
-**Inventory API** &nbsp;·&nbsp; built by [NerdResolve](https://nerdresolve.com)
+Desenvolvido por [waguri.dev](https://waguri.dev/)
 
-Want your bot answering with real stock levels? **contact@nerdresolve.com**
+Want your bot answering with real stock levels? **contato@waguri.dev**
 
-<sub>Made by <a href="https://github.com/nerdresolve">Matheus Mariath</a> · NerdResolve</sub>
+<sub>Made by <a href="https://github.com/mariathdev">Matheus Mariath</a> · Waguri</sub>
 
 </div>

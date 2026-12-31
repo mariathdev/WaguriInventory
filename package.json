@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Middleware que liga o estoque do Bling v3 a chatbots de atendimento",
-  "author": "NerdResolve <contact@nerdresolve.com>",
+  "author": "Waguri <contato@waguri.dev>",
   "license": "SEE LICENSE IN LICENSE.md",
-  "homepage": "https://github.com/nerdresolve/InventoryAPI",
+  "homepage": "https://github.com/mariathdev/InventoryAPI",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nerdresolve/InventoryAPI.git"
+    "url": "https://github.com/mariathdev/InventoryAPI.git"
   },
   "main": "src/main.js",
   "scripts": {

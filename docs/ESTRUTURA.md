@@ -28,7 +28,7 @@ src/
 docs/
   INTEGRACAO.md                  # Guia de integracao e deploy
   ESTRUTURA.md                   # Este mapa
-  brand/                         # Banner e marca NerdResolve
+  brand/                         # Banner e marca Waguri
 ```
 
 ## Regra de organizacao
