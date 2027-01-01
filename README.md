@@ -18,6 +18,15 @@ A customer asks for a black set in size P. The chatbot sends `conjunto preto P` 
 
 [Mobile example](docs/screenshots/mobile.png) · [HTTP test](test/stock.test.js)
 
+<details>
+<summary>Test without a store</summary>
+
+Compare a single match with a query that needs clarification. Then check how requests without credentials are handled.
+
+[Stock scenarios](test/stock.test.js) · [Authorization tests](test/security.test.js)
+
+</details>
+
 ## Getting started
 
 ```sh
@@ -56,6 +65,10 @@ curl http://localhost:3000/health
 curl -G http://localhost:3000/estoque --data-urlencode 'q=conjunto preto P' \
   -H "X-API-Key: $API_SECRET_KEY"
 ```
+
+### Browser authorization
+
+Use HTTPS. Start the request to `/oauth/url` with the API key from a trusted operator session. Complete the authorization in that same browser. The callback validates a single-use state bound to a secure, HTTP-only cookie. Pending requests expire after five minutes and live in one process. Use session affinity for multiple instances. Restart authorization after a restart. Do not store the API key in public frontend code.
 
 ## Endpoints
 
@@ -155,9 +168,4 @@ The code may be read and studied; there is no license to use, copy or
 redistribute it. **Bling** and **BotConversa** are trademarks of their
 respective owners; this project only consumes the public APIs of both.
 
-<p align="center"><sub>Desenvolvido por <a href="https://waguri.dev/">waguri.dev</a></sub></p>
-
-
-### Browser authorization
-
-Use HTTPS. Start the request to `/oauth/url` with the API key from a trusted operator session. Complete the authorization in that same browser. The callback validates a single-use state bound to a secure, HTTP-only cookie. Pending requests expire after five minutes and live in one process. Use session affinity for multiple instances. Restart authorization after a restart. Do not store the API key in public frontend code.
+<p align="center"><a href="https://waguri.dev/"><img src="docs/brand/waguri-mark.svg" alt="" width="17" height="19"></a> &nbsp;<sub>Desenvolvido por <a href="https://waguri.dev/">Waguri.dev</a></sub></p>
