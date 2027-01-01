@@ -2,44 +2,44 @@
   <img src="docs/images/banner.svg" width="100%" alt="Waguri Inventory API">
 </h1>
 
-<p align="center"><strong>Check Bling stock from a customer conversation.</strong></p>
+<p align="center"><strong>Consulte o estoque do Bling durante o atendimento ao cliente.</strong></p>
 
 <p align="center">
-  <a href="#getting-started">Getting started</a> ·
-  <a href="#endpoints">Endpoints</a> ·
-  <a href="#matching">Matching</a> ·
-  <a href="#configuration">Configuration</a> ·
-  <a href="#license">License</a>
+  <a href="#primeiros-passos">Primeiros passos</a> ·
+  <a href="#rotas">Rotas</a> ·
+  <a href="#busca-de-produtos">Busca de produtos</a> ·
+  <a href="#configuração">Configuração</a> ·
+  <a href="#licença">Licença</a>
 </p>
 
-A customer asks for a black set in size P. The chatbot sends `conjunto preto P` to the API and gets a quantity and a reply in Portuguese. If several variants match, the bot can ask which one the customer wants.
+Uma cliente pergunta se há um conjunto preto no tamanho P. O chatbot envia `conjunto preto P` à API e recebe a quantidade disponível e uma resposta em português. Se houver mais de uma opção, o bot pode perguntar qual delas a cliente quer.
 
-[![GET estoque returns five units of Conjunto preto P from the test catalog](docs/screenshots/example.png)](docs/screenshots/example.png)
+[![Consulta a GET /estoque com cinco unidades de conjunto preto P no catálogo de teste](docs/screenshots/example.png)](docs/screenshots/example.png)
 
-[Mobile example](docs/screenshots/mobile.png) · [HTTP test](test/stock.test.js)
+[Exemplo no celular](docs/screenshots/mobile.png) · [Teste HTTP](test/stock.test.js)
 
 <details>
-<summary>Test without a store</summary>
+<summary>Teste sem conectar uma loja</summary>
 
-Compare a single match with a query that needs clarification. Then check how requests without credentials are handled.
+Compare uma busca com resultado único e outra que precisa de mais detalhes. Em seguida, confira como a API trata requisições sem credenciais.
 
-[Stock scenarios](test/stock.test.js) · [Authorization tests](test/security.test.js)
+[Cenários de estoque](test/stock.test.js) · [Testes de autorização](test/security.test.js)
 
 </details>
 
-## Getting started
+## Primeiros passos
 
 ```sh
 git clone https://github.com/mariathdev/WaguriInventory.git
 cd WaguriInventory
 ```
 
-Open [docs/demo.html](docs/demo.html) locally to compare five units, the last unit and an empty shelf. Each scenario includes a downloadable JSON example. The demo uses fictional data and works offline.
+Abra [docs/demo.html](docs/demo.html) no navegador para comparar três situações de estoque, com cinco unidades, apenas uma ou nenhuma. Cada cenário permite baixar um exemplo em JSON. A demonstração usa dados fictícios e funciona sem internet.
 
-| Goal | Requirements |
+| Objetivo | Requisitos |
 | --- | --- |
-| Try the example | Node.js 18+ and npm. The test runs both services on loopback. |
-| Query a store | A Bling application, its OAuth credentials and a key shared with the chatbot. |
+| Testar o exemplo | Node.js 18 ou superior e npm. O teste executa os dois serviços na interface de rede local (`localhost`). |
+| Consultar uma loja | Aplicativo cadastrado no Bling, credenciais OAuth e uma chave compartilhada com o chatbot. |
 
 ```sh
 npm ci
@@ -47,18 +47,18 @@ node --test
 cp .env.example .env
 ```
 
-Set `BLING_CLIENT_ID`, `BLING_CLIENT_SECRET` and `API_SECRET_KEY` in `.env`.
-**The server refuses to start without an API key.**
+Preencha `BLING_CLIENT_ID`, `BLING_CLIENT_SECRET` e `API_SECRET_KEY` no arquivo `.env`.
+**O servidor só inicia com a chave da API configurada.**
 
-Run `npm run oauth:url`, open the printed URL and authorize the store.
-Run the exchange command and paste the complete redirect URL at the prompt within five minutes. The CLI requires the original state file in the same directory. Do not share the URL or commit the state file.
+Execute `npm run oauth:url`, abra o endereço exibido e autorize o acesso à loja.
+Execute o primeiro comando abaixo e cole a URL completa de redirecionamento quando o terminal pedir. Você tem cinco minutos para concluir a troca. Mantenha o arquivo de estado original no mesmo diretório. Não compartilhe a URL nem inclua o arquivo de estado no Git.
 
 ```sh
 npm run oauth:exchange
 npm run dev
 ```
 
-In a second shell, set `API_SECRET_KEY` to the same value before querying the store.
+Em outro terminal, defina `API_SECRET_KEY` com o mesmo valor antes de consultar a loja.
 
 ```sh
 curl http://localhost:3000/health
@@ -66,32 +66,32 @@ curl -G http://localhost:3000/estoque --data-urlencode 'q=conjunto preto P' \
   -H "X-API-Key: $API_SECRET_KEY"
 ```
 
-### Browser authorization
+### Autorização pelo navegador
 
-Use HTTPS. Start the request to `/oauth/url` with the API key from a trusted operator session. Complete the authorization in that same browser. The callback validates a single-use state bound to a secure, HTTP-only cookie. Pending requests expire after five minutes and live in one process. Use session affinity for multiple instances. Restart authorization after a restart. Do not store the API key in public frontend code.
+Use HTTPS. A partir de uma sessão confiável de operador, envie a chave da API na requisição a `/oauth/url` e conclua a autorização no mesmo navegador. A rota de retorno valida um estado de uso único vinculado a um cookie com os atributos `Secure` e `HttpOnly`. As solicitações pendentes ficam em um único processo e expiram em cinco minutos. Se houver várias instâncias, use afinidade de sessão. Se o processo reiniciar, refaça a autorização. Nunca exponha a chave da API no código público do navegador.
 
-## Endpoints
+## Rotas
 
-| Method | Route | What for |
+| Método | Rota | Função |
 |---|---|---|
-| `GET` | `/estoque?q=` | The main query: a natural-language question, returns the balance |
-| `GET` | `/estoque/variantes?nome=` | Every variant of a product, with the balance of each |
-| `GET` | `/health` | Availability probe |
-| `GET` | `/oauth/url` | Generates the Bling authorization URL |
-| `GET` | `/oauth/callback` | Exchanges the Bling `code` for tokens |
+| `GET` | `/estoque?q=` | Consulta o saldo a partir de uma pergunta em linguagem natural. |
+| `GET` | `/estoque/variantes?nome=` | Lista as variantes do produto e o saldo de cada uma. |
+| `GET` | `/health` | Verifica a disponibilidade do serviço. |
+| `GET` | `/oauth/url` | Gera o endereço de autorização do Bling. |
+| `GET` | `/oauth/callback` | Troca o `code` do Bling por tokens. |
 
-| Response | Chatbot action |
+| Resposta | Ação do chatbot |
 | --- | --- |
-| `found: true` | Read `stock` and `available`. A matching product can have zero units. |
-| `ambiguous: true` | Offer the returned `options` and ask for a size or color. |
-| `found: false` without options | Ask for a more specific product name. |
+| `found: true` | Consulte `stock` e `available`. Um produto encontrado pode estar sem estoque. |
+| `ambiguous: true` | Apresente as alternativas de `options` e pergunte o tamanho ou a cor. |
+| `found: false` sem opções | Peça um nome de produto mais específico. |
 
 <details>
-<summary>Sample responses for a chatbot integration</summary>
+<summary>Exemplos de resposta para integrar o chatbot</summary>
 
-### The three responses from `/estoque`
+### As três respostas de `/estoque`
 
-In stock, with a balance:
+**Produto em estoque**
 
 ```json
 {
@@ -105,7 +105,9 @@ In stock, with a balance:
 }
 ```
 
-The variant is missing — the bot needs to ask:
+**Mais de uma variante encontrada**
+
+O bot precisa confirmar a opção com a cliente.
 
 ```json
 {
@@ -119,7 +121,7 @@ The variant is missing — the bot needs to ask:
 }
 ```
 
-Not found:
+**Produto não encontrado**
 
 ```json
 {
@@ -128,44 +130,37 @@ Not found:
 }
 ```
 
-> The data in these examples is fictitious. The real catalog belongs to the
-> integration's client and isn't in this repository. The `message` field ships
-> in Portuguese because it's the text the bot relays to the end customer.
+> Os dados são fictícios. O catálogo real pertence ao cliente e fica fora deste repositório. O campo `message` já vem em português para que o bot possa repassar o texto ao consumidor.
 
 </details>
 
-## Matching
+## Busca de produtos
 
-1. [The matcher](src/utils/matcher.js) separates product terms from attributes such as color and size.
-2. [The stock service](src/services/estoque.service.js) searches up to 100 entries per query and ranks candidates against the full request. Ambiguous results can include up to six choices.
-3. The service reads the physical balance from Bling. If that row is missing, it checks the product’s virtual balance. Each lookup uses a fresh request.
+1. O [módulo de busca](src/utils/matcher.js) separa o nome do produto de atributos como cor e tamanho.
+2. O [serviço de estoque](src/services/estoque.service.js) pesquisa até 100 registros por consulta e ordena os resultados conforme o pedido completo. Em caso de dúvida, a API pode devolver até seis opções.
+3. O serviço consulta o saldo físico no Bling. Se faltar esse registro, consulta o saldo virtual do produto. Cada consulta faz uma nova requisição.
 
-See the [integration guide](docs/INTEGRACAO.md) and [project structure](docs/ESTRUTURA.md) for implementation details.
+Veja os detalhes no [guia de integração](docs/INTEGRACAO.md) e na [estrutura do projeto](docs/ESTRUTURA.md).
 
-## Configuration
+## Configuração
 
-| Variable | What for |
+| Variável | Função |
 |---|---|
-| `BLING_CLIENT_ID` / `BLING_CLIENT_SECRET` | Your Bling app credentials. **They are secrets** |
-| `BLING_REFRESH_TOKEN` | Renews access without intervention. **It is a secret** |
-| `API_SECRET_KEY` | The key the bot sends in the `X-API-Key` header. **It is a secret** |
-| `BLING_SYNC_ENV` | `false` stops the API from rewriting the local `.env` on renewal |
-| `PORT` | Railway and Render inject it automatically |
+| `BLING_CLIENT_ID` / `BLING_CLIENT_SECRET` | Credenciais do aplicativo no Bling. Mantenha esses valores em sigilo. |
+| `BLING_REFRESH_TOKEN` | Renova o acesso automaticamente. Mantenha o token em sigilo. |
+| `API_SECRET_KEY` | Chave secreta que o bot envia no cabeçalho `X-API-Key`. |
+| `BLING_SYNC_ENV` | Use `false` para impedir que a API reescreva o `.env` local durante a renovação. |
+| `PORT` | Railway e Render definem a porta automaticamente. |
 
-The Bling `access_token` expires in 1 hour and the API renews it on its own. On
-a host with ephemeral disk, `.tokens.json` doesn't survive a restart: update
-`BLING_REFRESH_TOKEN` in the environment variables whenever you reauthorize.
+O `access_token` do Bling expira em uma hora e a API o renova automaticamente. Em servidores com armazenamento temporário, o arquivo `.tokens.json` desaparece quando o processo reinicia. Atualize a variável de ambiente `BLING_REFRESH_TOKEN` sempre que refizer a autorização.
 
-For a hosted deployment, register `https://your-domain/oauth/callback` as the redirect URL in Bling.
-The server limits requests to 120 per minute per IP.
+Ao publicar o serviço, cadastre `https://your-domain/oauth/callback` no Bling como URL de redirecionamento. Substitua `your-domain` pelo domínio da aplicação.
+O servidor aceita até 120 requisições por minuto por IP.
 
-## License
+## Licença
 
-See [LICENSE.md](LICENSE.md).
+Consulte a [licença](LICENSE.md).
 
-The repository is public for technical evaluation and portfolio demonstration.
-The code may be read and studied; there is no license to use, copy or
-redistribute it. **Bling** and **BotConversa** are trademarks of their
-respective owners; this project only consumes the public APIs of both.
+O repositório é público para avaliação técnica e demonstração de portfólio. Você pode ler e estudar o código. A licença não autoriza o uso, a cópia ou a redistribuição. **Bling** e **BotConversa** são marcas de seus respectivos titulares. O projeto apenas consome as APIs públicas desses serviços.
 
 <p align="center"><a href="https://waguri.dev/"><img src="docs/brand/waguri-mark.svg" alt="" width="17" height="19"></a> &nbsp;<sub>Desenvolvido por <a href="https://waguri.dev/">Waguri.dev</a></sub></p>
